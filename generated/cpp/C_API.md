@@ -40,14 +40,18 @@ target_link_libraries(my_app PRIVATE kuksa_val_v2_c)
 
 ### Minimal C program (`GetServerInfo`)
 
+Link with `systemd` (`-lsystemd`) for `sd_journal_print()`.
+
 ```c
-#include <stdio.h>
+#include <systemd/sd-journal.h>
 #include "kuksa_val_v2_c.h"
 
+#define KUKSA_SOCK "unix:///run/kuksa/databroker.sock"
+
 int main(void) {
-    kuksa_v2_client_t *client = kuksa_v2_client_create("127.0.0.1:55555", NULL);
+    kuksa_v2_client_t *client = kuksa_v2_client_create(KUKSA_SOCK, NULL);
     if (client == NULL) {
-        fprintf(stderr, "Failed to create client\n");
+        sd_journal_print(LOG_ERR, "Failed to create KUKSA client for %s", KUKSA_SOCK);
         return 1;
     }
 
@@ -56,14 +60,14 @@ int main(void) {
     kuksa_v2_status_t status = { KUKSA_V2_GRPC_OK, NULL };
 
     if (kuksa_v2_client_get_server_info(client, req, resp, NULL, &status)) {
-        printf("Connected to %s v%s (%s)\n",
-               kuksa_v2_get_server_info_response_get_name(resp),
-               kuksa_v2_get_server_info_response_get_version(resp),
-               kuksa_v2_get_server_info_response_get_commit_hash(resp));
+        sd_journal_print(LOG_INFO, "Connected to %s v%s (%s)",
+                         kuksa_v2_get_server_info_response_get_name(resp),
+                         kuksa_v2_get_server_info_response_get_version(resp),
+                         kuksa_v2_get_server_info_response_get_commit_hash(resp));
     } else {
-        fprintf(stderr, "RPC failed [%s]: %s\n",
-                kuksa_v2_grpc_status_code_name(status.code),
-                status.message ? status.message : "");
+        sd_journal_print(LOG_ERR, "GetServerInfo failed [%s]: %s",
+                         kuksa_v2_grpc_status_code_name(status.code),
+                         status.message ? status.message : "");
     }
 
     kuksa_v2_status_clear(&status);
@@ -332,7 +336,8 @@ if (kuksa_v2_client_get_value(client, gv_req, gv_resp, &call_opts, &status)) {
 static bool on_update(const char *path, const kuksa_v2_datapoint_t *dp, void *user) {
     (void)user;
     if (kuksa_v2_datapoint_has_value(dp)) {
-        printf("%s = %.2f\n", path, kuksa_v2_value_get_float(kuksa_v2_datapoint_get_value(dp)));
+        sd_journal_print(LOG_INFO, "%s = %.2f", path,
+                         kuksa_v2_value_get_float(kuksa_v2_datapoint_get_value(dp)));
     }
     return true; /* return false to stop iterating this batch */
 }
