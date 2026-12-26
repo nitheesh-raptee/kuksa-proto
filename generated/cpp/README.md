@@ -18,6 +18,7 @@ C++17+ consumers to share the exact same wire format and gRPC client stack.
   `protoc` and `grpc_cpp_plugin`
 - `kuksa/val/v2/` — generated C++ bindings (Protobuf `3.21.12`, gRPC `1.51.1`)
 - `include/kuksa_val_v2_c.h` — C11-compatible public `extern "C"` header
+- `C_API.md` — quick start, session setup, and usage guide for every C API
 - `src/kuksa_val_v2_c.cpp` — C-ABI wrapper implementation covering all V2
   enums, messages, maps, oneofs, wire serialization, and all 11 `VAL` RPCs
 - `CMakeLists.txt` — builds `kuksa_val_v2_cpp`, `kuksa_val_v2_c`, and tests
